@@ -1,0 +1,5 @@
+patron-dashboard/sync-agent/config.py 
+patron-dashboard/backend/bildirim.py 
+patron-dashboard/backend/data/ 
+patron-dashboard/sync-agent/sync.log 
+__pycache__/ 
