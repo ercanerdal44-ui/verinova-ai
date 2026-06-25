@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>VeriNova AI</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#6366f1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VeriNova">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #f5f5f5; --card: #ffffff; --text: #1a1a1a; --muted: #666;
+    --border: #e5e5e5; --danger: #dc2626; --danger-bg: #fef2f2;
+    --warning: #d97706; --warning-bg: #fffbeb;
+    --success: #16a34a; --success-bg: #f0fdf4;
+    --accent: #6366f1; --accent-bg: #eef2ff;
+    --radius: 12px; --radius-sm: 8px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f0f0f; --card: #1a1a1a; --text: #f0f0f0; --muted: #888;
+      --border: #2a2a2a; --danger-bg: #2d0f0f; --warning-bg: #2d1f00;
+      --success-bg: #0d2010; --accent-bg: #1a1a3a;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+         background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  .header { background: var(--card); border-bottom: 1px solid var(--border);
+             padding: 14px 16px; display: flex; justify-content: space-between;
+             align-items: center; position: sticky; top: 0; z-index: 10; }
+  .header-left h1 { font-size: 17px; font-weight: 600; }
+  .header-left p  { font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .sync-badge { font-size: 11px; color: var(--muted); background: var(--bg);
+                padding: 4px 10px; border-radius: 20px; border: 1px solid var(--border); }
+
+  .container { padding: 16px; max-width: 480px; margin: 0 auto; }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+
+  .kpi { background: var(--card); border-radius: var(--radius-sm);
+          border: 1px solid var(--border); padding: 14px; }
+  .kpi .label { font-size: 11px; color: var(--muted); margin-bottom: 5px; }
+  .kpi .value { font-size: 22px; font-weight: 600; line-height: 1.1; }
+  .kpi .sub   { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .kpi.danger .value { color: var(--danger); }
+  .kpi.success .value { color: var(--success); }
+
+  .card { background: var(--card); border-radius: var(--radius);
+           border: 1px solid var(--border); padding: 16px; margin-bottom: 14px; }
+  .card-title { font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+  .card-sub   { font-size: 11px; color: var(--muted); margin-bottom: 12px; margin-top: -8px; }
+
+  .chart-wrap { position: relative; width: 100%; height: 180px; }
+
+  .hesap-satir { padding: 10px 12px; border-radius: var(--radius-sm);
+                  margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+  .hesap-satir.danger  { background: var(--danger-bg); border: 1px solid #fca5a5; }
+  .hesap-satir.warning { background: var(--warning-bg); border: 1px solid #fcd34d; }
+  .hesap-satir .isim   { font-size: 13px; font-weight: 500; }
+  .hesap-satir .alt    { font-size: 11px; margin-top: 2px; }
+  .hesap-satir .tutar  { font-size: 14px; font-weight: 600; white-space: nowrap; margin-left: 10px; }
+  .hesap-satir.danger .isim, .hesap-satir.danger .alt, .hesap-satir.danger .tutar { color: var(--danger); }
+  .hesap-satir.warning .isim, .hesap-satir.warning .alt, .hesap-satir.warning .tutar { color: var(--warning); }
+
+  .urun-satir { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .urun-satir .urun-adi { font-size: 12px; font-weight: 500;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+  .urun-satir .urun-adet { font-size: 11px; color: var(--muted); }
+  .bar-wrap { flex: 1; height: 4px; background: var(--border); border-radius: 2px; }
+  .bar-fill { height: 4px; background: var(--accent); border-radius: 2px; }
+  .urun-satir .urun-ciro { font-size: 12px; font-weight: 600; white-space: nowrap; min-width: 55px; text-align: right; }
+
+  .ai-kutu { background: var(--accent-bg); border: 1px solid #c7d2fe;
+              border-radius: var(--radius); padding: 14px; margin-bottom: 14px; }
+  .ai-kutu .baslik { font-size: 13px; font-weight: 600; margin-bottom: 8px; display: flex; gap: 6px; align-items: center; }
+  .ai-kutu .metin  { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+  .chat-kutu { background: var(--card); border: 1px solid var(--border);
+               border-radius: var(--radius); padding: 16px; margin-bottom: 14px; }
+  .chat-baslik { font-size: 14px; font-weight: 600; margin-bottom: 12px;
+                 display: flex; align-items: center; gap: 6px; }
+  .chat-gecmis { display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; }
+  .chat-soru { background: var(--accent); color: #fff; border-radius: 12px 12px 4px 12px;
+               padding: 10px 14px; font-size: 13px; align-self: flex-end;
+               max-width: 85%; line-height: 1.5; }
+  .chat-cevap { background: var(--accent-bg); border: 1px solid #c7d2fe;
+                border-radius: 12px 12px 12px 4px; padding: 10px 14px;
+                font-size: 13px; color: var(--text); align-self: flex-start;
+                max-width: 92%; line-height: 1.6; }
+  .chat-yuklen { font-size: 13px; color: var(--muted); padding: 8px 0;
+                 display: flex; align-items: center; gap: 8px; }
+  .chat-input-row { display: flex; gap: 8px; }
+  .chat-input { flex: 1; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--border);
+                background: var(--bg); color: var(--text); font-size: 13px;
+                outline: none; font-family: inherit; }
+  .chat-input:focus { border-color: var(--accent); }
+  .chat-gonder { background: var(--accent); color: #fff; border: none; border-radius: 8px;
+                 padding: 10px 16px; font-size: 13px; cursor: pointer; font-family: inherit;
+                 white-space: nowrap; }
+  .chat-gonder:disabled { opacity: 0.5; cursor: default; }
+  .chat-oneri { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .chip { font-size: 11px; padding: 4px 10px; border-radius: 20px; border: 1px solid var(--border);
+          background: var(--bg); color: var(--muted); cursor: pointer; }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+
+  .yuklen { display: flex; justify-content: center; align-items: center;
+             min-height: 60vh; flex-direction: column; gap: 12px; }
+  .spinner { width: 32px; height: 32px; border: 3px solid var(--border);
+              border-top-color: var(--accent); border-radius: 50%;
+              animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .hata { text-align: center; padding: 40px 20px; color: var(--muted); }
+
+  .btn-icon { background: none; border: 1px solid var(--border); border-radius: 8px;
+              padding: 5px 10px; cursor: pointer; font-size: 12px; color: var(--muted);
+              display: inline-flex; align-items: center; gap: 4px; font-family: inherit; }
+  .btn-icon:hover { background: var(--bg); color: var(--text); }
+  .btn-icon.danger:hover { color: var(--danger); border-color: var(--danger); }
+
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+                   display: flex; align-items: center; justify-content: center;
+                   z-index: 9998; padding: 20px; }
+  .modal-overlay.gizli { display: none; }
+  .modal-kutu { background: var(--card); border: 1px solid var(--border);
+                border-radius: 16px; padding: 24px; width: 100%; max-width: 340px; }
+  .modal-baslik { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+  .modal-alt { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+  .form-grup { margin-bottom: 14px; }
+  .form-grup label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 6px; }
+  .form-input { width: 100%; padding: 10px 14px; border-radius: 8px;
+                border: 1px solid var(--border); background: var(--bg);
+                color: var(--text); font-size: 14px; outline: none; font-family: inherit; }
+  .form-input:focus { border-color: var(--accent); }
+  .modal-hata { display:none; background: var(--danger-bg); color: var(--danger);
+                border-radius: 8px; padding: 10px 14px; font-size: 13px; margin-bottom: 14px; }
+  .modal-basari { display:none; background: var(--success-bg); color: var(--success);
+                  border-radius: 8px; padding: 10px 14px; font-size: 13px; margin-bottom: 14px; }
+
+  .vade-bar { display: flex; height: 4px; border-radius: 2px; overflow: hidden; margin-top: 6px; gap: 1px; }
+
+  #login-overlay {
+    position: fixed; inset: 0; background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 9999; padding: 20px;
+  }
+  #login-overlay.gizli { display: none; }
+  .login-kutu {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 32px; width: 100%; max-width: 360px;
+  }
+</style>
+</head>
+<body>
+
+<!-- Login Overlay -->
+<div id="login-overlay">
+  <div class="login-kutu">
+    <div style="text-align:center;margin-bottom:24px;">
+      <h1 style="font-size:22px;font-weight:700;color:var(--accent);">VeriNova AI</h1>
+      <p style="font-size:13px;color:var(--muted);margin-top:4px;">Patron Ekranı</p>
+    </div>
+    <div id="login-hata" style="display:none;background:var(--danger-bg);color:var(--danger);
+         border-radius:8px;padding:10px 14px;font-size:13px;margin-bottom:16px;"></div>
+    <div style="margin-bottom:14px;">
+      <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;">Kullanıcı Adı</label>
+      <input id="login-kullanici" type="text" placeholder="kullanici_adi"
+        style="width:100%;padding:10px 14px;border-radius:8px;border:1px solid var(--border);
+               background:var(--bg);color:var(--text);font-size:14px;outline:none;">
+    </div>
+    <div style="margin-bottom:20px;">
+      <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px;">Şifre</label>
+      <input id="login-sifre" type="password" placeholder="••••••••"
+        onkeydown="if(event.key==='Enter') girisYap()"
+        style="width:100%;padding:10px 14px;border-radius:8px;border:1px solid var(--border);
+               background:var(--bg);color:var(--text);font-size:14px;outline:none;">
+    </div>
+    <button onclick="girisYap()"
+      style="width:100%;padding:12px;background:var(--accent);color:#fff;border:none;
+             border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;">
+      Giriş Yap
+    </button>
+  </div>
+</div>
+
+<!-- Dashboard -->
+<div class="header" style="display:none;" id="dashboard-header">
+  <div class="header-left">
+    <h1>VeriNova AI</h1>
+    <p id="musteriAdi" style="display:none;"></p>
+  </div>
+  <div style="display:flex;align-items:center;gap:6px;">
+    <span class="sync-badge" id="syncBadge">●&nbsp;Canlı</span>
+    <button class="btn-icon" onclick="sifreDegistirModal()" title="Şifre Değiştir">🔑</button>
+    <button class="btn-icon danger" onclick="cikisYap()">Çıkış</button>
+  </div>
+</div>
+
+<div id="icerik" class="yuklen" style="display:none;">
+  <div class="spinner"></div>
+  <p style="font-size:13px; color:var(--muted);">Veriler yükleniyor...</p>
+</div>
+
+<!-- Şifre Değiştir Modal -->
+<div id="sifre-modal" class="modal-overlay gizli">
+  <div class="modal-kutu">
+    <div class="modal-baslik">🔑 Şifre Değiştir</div>
+    <div class="modal-alt">Yeni şifreniz en az 8 karakter olmalı.</div>
+    <div id="sifre-hata" class="modal-hata"></div>
+    <div id="sifre-basari" class="modal-basari">Şifreniz başarıyla güncellendi!</div>
+    <div class="form-grup">
+      <label>Mevcut Şifre</label>
+      <input id="eski-sifre" type="password" class="form-input" placeholder="••••••••">
+    </div>
+    <div class="form-grup">
+      <label>Yeni Şifre</label>
+      <input id="yeni-sifre" type="password" class="form-input" placeholder="••••••••">
+    </div>
+    <div class="form-grup">
+      <label>Yeni Şifre (Tekrar)</label>
+      <input id="yeni-sifre2" type="password" class="form-input" placeholder="••••••••"
+             onkeydown="if(event.key==='Enter') sifreDegistirGonder()">
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button onclick="sifreDegistirGonder()"
+        style="flex:1;padding:11px;background:var(--accent);color:#fff;border:none;
+               border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;">
+        Kaydet
+      </button>
+      <button onclick="modalGizle()"
+        style="padding:11px 18px;background:none;border:1px solid var(--border);
+               border-radius:8px;font-size:14px;cursor:pointer;color:var(--text);font-family:inherit;">
+        İptal
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Konfigürasyon ─────────────────────────────────────────
+const API_URL      = "http://49.13.61.41:8000";
+const YENILE_SANIYE = 60; // 1 dakika
+
+// ── Oturum ────────────────────────────────────────────────
+let oturumToken = null;
+let musteriKodu = null;
+
+async function girisYap() {
+  const kullanici = document.getElementById('login-kullanici').value.trim();
+  const sifre     = document.getElementById('login-sifre').value;
+  const hataEl    = document.getElementById('login-hata');
+  hataEl.style.display = 'none';
+
+  try {
+    const res = await fetch(`${API_URL}/api/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ kullanici_adi: kullanici, sifre })
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      hataEl.textContent = err.detail || 'Giriş başarısız';
+      hataEl.style.display = 'block';
+      return;
+    }
+    const data = await res.json();
+    oturumToken = data.token;
+    musteriKodu = data.musteri_kodu;
+    // Login overlay'i gizle, dashboard'u göster
+    document.getElementById('login-overlay').classList.add('gizli');
+    document.getElementById('dashboard-header').style.display = 'flex';
+    document.getElementById('icerik').style.display = 'block';
+    dashboardYukle();
+  } catch(e) {
+    hataEl.textContent = 'Sunucuya bağlanılamadı';
+    hataEl.style.display = 'block';
+  }
+}
+
+// ── Çıkış ─────────────────────────────────────────────────
+async function cikisYap() {
+  if (!confirm('Çıkış yapmak istediğinize emin misiniz?')) return;
+  try {
+    await fetch(`${API_URL}/api/logout`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${oturumToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    });
+  } catch(e) {}
+  oturumToken = null;
+  musteriKodu = null;
+  document.getElementById('login-overlay').classList.remove('gizli');
+  document.getElementById('dashboard-header').style.display = 'none';
+  document.getElementById('icerik').style.display = 'none';
+  document.getElementById('login-kullanici').value = '';
+  document.getElementById('login-sifre').value = '';
+}
+
+// ── Şifre Değiştir ────────────────────────────────────────
+function sifreDegistirModal() {
+  document.getElementById('eski-sifre').value = '';
+  document.getElementById('yeni-sifre').value = '';
+  document.getElementById('yeni-sifre2').value = '';
+  document.getElementById('sifre-hata').style.display = 'none';
+  document.getElementById('sifre-basari').style.display = 'none';
+  document.getElementById('sifre-modal').classList.remove('gizli');
+}
+
+function modalGizle() {
+  document.getElementById('sifre-modal').classList.add('gizli');
+}
+
+async function sifreDegistirGonder() {
+  const eskiSifre = document.getElementById('eski-sifre').value;
+  const yeniSifre = document.getElementById('yeni-sifre').value;
+  const yeniSifre2 = document.getElementById('yeni-sifre2').value;
+  const hataEl = document.getElementById('sifre-hata');
+  const basariEl = document.getElementById('sifre-basari');
+  hataEl.style.display = 'none';
+  basariEl.style.display = 'none';
+
+  if (!eskiSifre || !yeniSifre) { hataEl.textContent = 'Tüm alanları doldurun.'; hataEl.style.display = 'block'; return; }
+  if (yeniSifre !== yeniSifre2) { hataEl.textContent = 'Yeni şifreler eşleşmiyor.'; hataEl.style.display = 'block'; return; }
+  if (yeniSifre.length < 8) { hataEl.textContent = 'Şifre en az 8 karakter olmalı.'; hataEl.style.display = 'block'; return; }
+
+  try {
+    const res = await fetch(`${API_URL}/api/sifre-degistir`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${oturumToken}` },
+      body: JSON.stringify({ eski_sifre: eskiSifre, yeni_sifre: yeniSifre })
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      hataEl.textContent = err.detail || 'Hata oluştu.';
+      hataEl.style.display = 'block';
+      return;
+    }
+    basariEl.style.display = 'block';
+    setTimeout(() => modalGizle(), 1500);
+  } catch(e) {
+    hataEl.textContent = 'Sunucuya bağlanılamadı.';
+    hataEl.style.display = 'block';
+  }
+}
+
+// ── Yardımcı fonksiyonlar ─────────────────────────────────
+const TL = v => new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(Math.round(v));
+const TLK = v => TL(v) + ' ₺';
+const AYLAR = ['','Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];
+
+// ── AI özeti üret ─────────────────────────────────────────
+function aiOzet(veri) {
+  const ciroList  = veri.aylik_ciro || [];
+  const hesaplar  = veri.acik_hesap || [];
+  const urunler   = veri.en_cok_satan || [];
+  const bugun     = veri.bugun_ciro || {};
+
+  const sonAy     = ciroList[ciroList.length - 1];
+  const oncekiAy  = ciroList[ciroList.length - 2];
+  const topAcik   = hesaplar.reduce((t, h) => t + (h.ToplamBakiye || 0), 0);
+  const topUrun   = urunler[0];
+
+  let metin = '';
+
+  if (sonAy && oncekiAy) {
+    const fark = ((sonAy.NetCiro_KDVDahil / oncekiAy.NetCiro_KDVDahil) - 1) * 100;
+    metin += fark >= 0
+      ? `Bu ay geçen aya göre %${Math.abs(fark).toFixed(0)} yüksek seyrediyorsunuz. `
+      : `Bu ay geçen aya göre %${Math.abs(fark).toFixed(0)} düşük seyrediyorsunuz. `;
+  }
+
+  if (topAcik > 0) {
+    const kritik = hesaplar.find(h => h.Vade90Plus > 0);
+    if (kritik) metin += `${kritik.MusteriAdi}'in ${TLK(kritik.Vade90Plus)} tutarında 90+ gün gecikmiş alacağı var — acil takip gerekiyor. `;
+  }
+
+  if (topUrun) metin += `2026 yılında en çok ciro getiren ürün: ${topUrun.UrunAdi || topUrun.ItemCode} (${TLK(topUrun.NetCiro)}).`;
+
+  return metin || 'Veri yüklendi, özet hazırlanıyor...';
+}
+
+// ── Dashboard render ──────────────────────────────────────
+function renderDashboard(veri) {
+  const ciroList  = veri.aylik_ciro   || [];
+  const hesaplar  = veri.acik_hesap   || [];
+  const urunler   = veri.en_cok_satan || [];
+  const bugun     = veri.bugun_ciro   || {};
+  const karMarji  = veri.kar_marji    || [];
+  const odemeSekli = veri.odeme_sekli || [];
+
+  // Header
+  document.getElementById('musteriAdi').textContent = veri.musteri_adi || '';
+  const sync = new Date(veri.sync_zamani);
+  document.getElementById('syncBadge').textContent =
+    '● ' + sync.toLocaleDateString('tr-TR') + ' ' + sync.toLocaleTimeString('tr-TR', {hour:'2-digit', minute:'2-digit'});
+
+  // KPI'lar
+  const buYil     = new Date().getFullYear();
+  const buAyNo    = new Date().getMonth() + 1;
+  const yilBasin  = buYil;
+  const sonAy     = ciroList.find(r => r.Yil === buYil && r.Ay === buAyNo) || ciroList[ciroList.length - 1] || {};
+  const oncekiAy  = ciroList.find(r => r.Yil === buYil && r.Ay === buAyNo - 1) || ciroList[ciroList.length - 2] || {};
+  const gecenYilAyni = ciroList.find(r => r.Yil === buYil - 1 && r.Ay === buAyNo) || {};
+  const topAcik   = hesaplar.reduce((t, h) => t + (h.ToplamBakiye || 0), 0);
+  const ytd       = ciroList.filter(r => r.Yil === buYil).reduce((t, r) => t + r.NetCiro_KDVDahil, 0);
+  const gecenYilYtd = ciroList.filter(r => r.Yil === buYil - 1 && r.Ay <= buAyNo).reduce((t, r) => t + r.NetCiro_KDVDahil, 0);
+
+  const aylikDegisim = oncekiAy.NetCiro_KDVDahil > 0
+    ? ((sonAy.NetCiro_KDVDahil - oncekiAy.NetCiro_KDVDahil) / oncekiAy.NetCiro_KDVDahil * 100)
+    : 0;
+  const yillikDegisim = gecenYilAyni.NetCiro_KDVDahil > 0
+    ? ((sonAy.NetCiro_KDVDahil - gecenYilAyni.NetCiro_KDVDahil) / gecenYilAyni.NetCiro_KDVDahil * 100)
+    : 0;
+  const ytdDegisim = gecenYilYtd > 0
+    ? ((ytd - gecenYilYtd) / gecenYilYtd * 100)
+    : 0;
+
+  const kpiHTML = `
+    <div class="kpi">
+      <div class="label">Bu ay net ciro</div>
+      <div class="value">${TLK(sonAy.NetCiro_KDVDahil || 0)}</div>
+      <div class="sub" style="color:${aylikDegisim >= 0 ? 'var(--success)' : 'var(--danger)'};">
+        ${aylikDegisim >= 0 ? '▲' : '▼'} %${Math.abs(aylikDegisim).toFixed(1)} geçen aya göre
+      </div>
+    </div>
+    <div class="kpi">
+      <div class="label">Geçen yıl aynı ay</div>
+      <div class="value">${TLK(gecenYilAyni.NetCiro_KDVDahil || 0)}</div>
+      <div class="sub" style="color:${yillikDegisim >= 0 ? 'var(--success)' : 'var(--danger)'};">
+        ${gecenYilAyni.NetCiro_KDVDahil > 0 ? (yillikDegisim >= 0 ? '▲' : '▼') + ' %' + Math.abs(yillikDegisim).toFixed(1) + ' yıllık değişim' : 'Geçen yıl verisi yok'}
+      </div>
+    </div>
+    <div class="kpi danger">
+      <div class="label">⚠ Açık hesap</div>
+      <div class="value">${TLK(topAcik)}</div>
+      <div class="sub">${hesaplar.length} müşteri</div>
+    </div>
+    <div class="kpi">
+      <div class="label">${buYil} YTD</div>
+      <div class="value">${TLK(ytd)}</div>
+      <div class="sub" style="color:${ytdDegisim >= 0 ? 'var(--success)' : 'var(--danger)'};">
+        ${gecenYilYtd > 0 ? (ytdDegisim >= 0 ? '▲' : '▼') + ' %' + Math.abs(ytdDegisim).toFixed(1) + ' geçen yıla göre' : 'Geçen yıl verisi yok'}
+      </div>
+    </div>
+  `;
+
+  // Ödeme şekli
+  const odemeSekliRenk = { 'Nakit':'#16a34a', 'Kredi Kartı':'#6366f1', 'Havale/EFT':'#0ea5e9', 'Diğer':'#888' };
+  const odemeToplam = odemeSekli.reduce((t, o) => t + (o.Tutar || 0), 0);
+  const odemeHTML = odemeSekli.length === 0
+    ? ''
+    : `<div style="margin-top:10px;padding-top:10px;border-top:0.5px solid var(--border);">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">Ödeme şekilleri</div>
+        ${odemeSekli.map(o => {
+          const renk = odemeSekliRenk[o.OdemeSekli] || '#888';
+          const pay = odemeToplam > 0 ? (o.Tutar / odemeToplam * 100) : 0;
+          const ikon = o.OdemeSekli === 'Nakit' ? '💵' : o.OdemeSekli === 'Kredi Kartı' ? '💳' : o.OdemeSekli === 'Havale/EFT' ? '🏦' : '💰';
+          return '<div style="margin-bottom:8px;">'
+            + '<div style="display:flex;justify-content:space-between;margin-bottom:3px;">'
+            + '<span style="font-size:12px;">' + ikon + ' ' + o.OdemeSekli + ' <span style="color:var(--muted);font-size:11px;">' + o.IslemSayisi + ' işlem</span></span>'
+            + '<span style="font-size:12px;font-weight:600;color:' + renk + ';">' + TLK(o.Tutar) + '</span>'
+            + '</div>'
+            + '<div style="height:4px;background:var(--border);border-radius:2px;">'
+            + '<div style="height:4px;width:' + pay.toFixed(0) + '%;background:' + renk + ';border-radius:2px;"></div>'
+            + '</div></div>';
+        }).join('')}
+      </div>`;
+
+  // Bugün ciro + ödeme şekli kartı
+  const bugunKart = `
+    <div class="card" style="margin-bottom:14px;">
+      <div class="card-title">Bugünkü ciro</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <div style="font-size:28px;font-weight:700;">${TLK(bugun.BugunCiro || 0)}</div>
+        <div style="font-size:13px;color:var(--muted);">${bugun.SatisFatura || 0} fatura</div>
+      </div>
+      ${odemeHTML}
+    </div>`;
+
+  // Ciro grafik
+  const ciroGrafik = `
+    <div class="chart-wrap">
+      <canvas id="ciroChart" role="img" aria-label="Aylık net ciro grafiği"></canvas>
+    </div>
+  `;
+
+  // Tahsilat takibi (açık hesap + vade analizi)
+  const vadeToplamlar = ['Vade1_30','Vade31_60','Vade61_90','Vade90Plus'].map(k =>
+    hesaplar.reduce((t, h) => t + (h[k] || 0), 0)
+  );
+  const vadeSummary = hesaplar.length > 0 ? `
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px;">
+      ${[['1–30 gün','#fbbf24'],['31–60 gün','#f97316'],['61–90 gün','#ef4444'],['90+ gün','#991b1b']]
+        .map(([lbl,clr], i) => `
+          <div style="background:var(--bg);border-radius:8px;padding:8px;text-align:center;border:1px solid var(--border);">
+            <div style="font-size:9px;color:var(--muted);margin-bottom:3px;">${lbl}</div>
+            <div style="font-size:12px;font-weight:600;color:${clr};">${TLK(vadeToplamlar[i])}</div>
+          </div>`).join('')}
+    </div>` : '';
+
+  const hesapHTML = hesaplar.length === 0
+    ? '<p style="font-size:13px;color:var(--muted);">Açık hesap bulunmuyor ✓</p>'
+    : vadeSummary + hesaplar.map(h => {
+        const sinif = h.Vade90Plus > 0 ? 'danger' : 'warning';
+        const vadeNot = h.Vade90Plus > 0 ? `90+ gün: ${TLK(h.Vade90Plus)}`
+          : h.Vade61_90 > 0 ? `61–90 gün: ${TLK(h.Vade61_90)}`
+          : h.Vade31_60 > 0 ? `31–60 gün: ${TLK(h.Vade31_60)}`
+          : `1–30 gün: ${TLK(h.Vade1_30)}`;
+        const vadeTotal = (h.Vade1_30||0)+(h.Vade31_60||0)+(h.Vade61_90||0)+(h.Vade90Plus||0);
+        const barHTML = vadeTotal > 0 ? `
+          <div class="vade-bar">
+            ${[{v:h.Vade1_30||0,c:'#fbbf24'},{v:h.Vade31_60||0,c:'#f97316'},
+               {v:h.Vade61_90||0,c:'#ef4444'},{v:h.Vade90Plus||0,c:'#991b1b'}]
+              .filter(b => b.v > 0)
+              .map(b => `<div style="flex:${b.v};background:${b.c};"></div>`).join('')}
+          </div>` : '';
+        return `
+          <div class="hesap-satir ${sinif}">
+            <div style="flex:1;">
+              <div class="isim">${h.MusteriAdi}</div>
+              <div class="alt">${vadeNot}</div>
+              ${barHTML}
+            </div>
+            <div class="tutar">${TLK(h.ToplamBakiye)}</div>
+          </div>`;
+      }).join('');
+
+  // En çok satanlar
+  const maxCiro   = (urunler[0] || {}).NetCiro || 1;
+  const urunHTML  = urunler.slice(0, 8).map(u => `
+    <div class="urun-satir">
+      <div style="flex:1;min-width:0;">
+        <div style="display:flex;justify-content:space-between;margin-bottom:3px;">
+          <span class="urun-adi">${u.UrunAdi || u.ItemCode}</span>
+          <span class="urun-adet">${TL(u.ToplamAdet)} adet</span>
+        </div>
+        <div class="bar-wrap">
+          <div class="bar-fill" style="width:${Math.round(u.NetCiro/maxCiro*100)}%"></div>
+        </div>
+      </div>
+      <span class="urun-ciro">${TLK(u.NetCiro)}</span>
+    </div>
+  `).join('');
+
+  // Kar marjı
+  const toplamSatis    = karMarji.reduce((t, k) => t + (k.SatisGeliri || 0), 0);
+  const toplamMaliyet  = karMarji.reduce((t, k) => t + (k.TahminMaliyet || 0), 0);
+  const toplamBrutKar  = toplamSatis - toplamMaliyet;
+  const toplamMarji    = toplamSatis > 0 ? (toplamBrutKar / toplamSatis * 100) : 0;
+
+  const karMarjiHTML = karMarji.length === 0
+    ? '<p style="font-size:13px;color:var(--muted);">Veri bulunamadı</p>'
+    : `
+      <div style="display:flex;justify-content:space-between;margin-bottom:14px;padding:12px;
+                  background:var(--success-bg);border-radius:8px;">
+        <div>
+          <div style="font-size:11px;color:var(--muted);">Toplam Brüt Kar</div>
+          <div style="font-size:20px;font-weight:700;color:var(--success);">${TLK(toplamBrutKar)}</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:11px;color:var(--muted);">Brüt Kar Marjı</div>
+          <div style="font-size:20px;font-weight:700;color:var(--success);">%${toplamMarji.toFixed(1)}</div>
+        </div>
+      </div>
+      ${karMarji.map(k => {
+        const marji = k.BrutKarMarji || 0;
+        const renk = marji >= 50 ? 'var(--success)' : marji >= 30 ? 'var(--warning)' : 'var(--danger)';
+        return `
+          <div style="padding:8px 0;border-bottom:0.5px solid var(--border);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <span style="font-size:12px;font-weight:500;max-width:200px;overflow:hidden;
+                           text-overflow:ellipsis;white-space:nowrap;">${k.UrunAdi}</span>
+              <span style="font-size:13px;font-weight:700;color:${renk};margin-left:8px;">%${marji.toFixed(1)}</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;">
+              <span style="font-size:11px;color:var(--muted);">Satış: ${TLK(k.SatisGeliri)} · Maliyet: ${TLK(k.TahminMaliyet)}</span>
+              <span style="font-size:11px;color:var(--success);">${TLK(k.BrutKar)} kar</span>
+            </div>
+          </div>`;
+      }).join('')}`;
+
+  // Satış personeli
+  const personeller  = veri.satis_personeli || [];
+  const stokDevir    = veri.stok_devir_hizi || [];
+
+  const maxPersonelCiro = (personeller[0] || {}).NetCiro || 1;
+  const toplamPersonelCiro = personeller.reduce((t, p) => t + (p.NetCiro || 0), 0);
+
+  const personelHTML = personeller.length === 0
+    ? '<p style="font-size:13px;color:var(--muted);">Veri bulunamadı</p>'
+    : personeller.map((p, i) => {
+      const pay = toplamPersonelCiro > 0 ? (p.NetCiro / toplamPersonelCiro * 100) : 0;
+      const renkler = ['#6366f1','#1D9E75','#F59E0B','#e11d48','#0ea5e9','#8b5cf6'];
+      const renk = renkler[i % renkler.length];
+      return `
+        <div style="margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+            <div>
+              <span style="font-size:13px;font-weight:500;">${p.PersonelAdi}</span>
+              <span style="font-size:11px;color:var(--muted);margin-left:6px;">${p.SatisFaturaAdedi} fatura</span>
+            </div>
+            <div style="text-align:right;">
+              <span style="font-size:13px;font-weight:600;">${TLK(p.NetCiro)}</span>
+              <span style="font-size:11px;color:var(--muted);margin-left:4px;">%${pay.toFixed(0)}</span>
+            </div>
+          </div>
+          <div style="height:5px;background:var(--border);border-radius:3px;">
+            <div style="height:5px;width:${Math.round(p.NetCiro/maxPersonelCiro*100)}%;background:${renk};border-radius:3px;"></div>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin-top:3px;">
+            Ort. fatura: ${TLK(p.OrtalamaFaturaTutari)} · ${p.IadeSatirAdedi} iade satırı
+          </div>
+        </div>`;
+    }).join('');
+
+  // Stok devir hızı
+  const stokHTML = stokDevir.length === 0
+    ? '<p style="font-size:13px;color:var(--muted);">Veri bulunamadı</p>'
+    : stokDevir.slice(0, 10).map(s => {
+      const gun = s.StokYeterliligiGun;
+      const sinif = gun <= 30 ? 'var(--success)' : gun <= 60 ? 'var(--warning)' : 'var(--danger)';
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:center;
+                    padding:8px 0;border-bottom:0.5px solid var(--border);">
+          <div style="flex:1;min-width:0;">
+            <p style="font-size:12px;font-weight:500;margin:0;
+               white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px;">
+              ${s.UrunAdi}
+            </p>
+            <p style="font-size:11px;color:var(--muted);margin:2px 0 0;">
+              Stok: ${s.MevcutStok} adet · YTD Satış: ${s.YTDSatis} adet
+            </p>
+          </div>
+          <div style="text-align:right;margin-left:10px;">
+            <span style="font-size:14px;font-weight:600;color:${sinif};">${gun} gün</span>
+            <p style="font-size:10px;color:var(--muted);margin:2px 0 0;">stok yeterliliği</p>
+          </div>
+        </div>`;
+    }).join('');
+
+  // Mağaza karşılaştırma
+  const magazalar      = veri.magaza_listesi || [];
+  const magazaAylik    = veri.magaza_aylik_ciro || [];
+  const magazaGunluk   = veri.magaza_gunluk_ciro || [];
+  const buAy = buAyNo;
+
+  // Renk paleti — her mağaza için
+  const MAGAZA_RENKLER = ['#6366f1','#1D9E75','#F59E0B','#e11d48','#0ea5e9'];
+
+  const magazaBuAy = magazalar.map((m, i) => {
+    const ayVeri = magazaAylik.filter(r => r.StoreCode === m.StoreCode && r.Yil === buYil && r.Ay === buAy);
+    const gecenAy = magazaAylik.filter(r => r.StoreCode === m.StoreCode && r.Yil === buYil && r.Ay === buAy - 1);
+    const ciro    = ayVeri.reduce((t, r) => t + r.NetCiro_KDVDahil, 0);
+    const onceki  = gecenAy.reduce((t, r) => t + r.NetCiro_KDVDahil, 0);
+    const fark    = onceki > 0 ? ((ciro / onceki) - 1) * 100 : 0;
+    return { ...m, ciro, onceki, fark, renk: MAGAZA_RENKLER[i % MAGAZA_RENKLER.length] };
+  });
+  const maxMagaza = Math.max(...magazaBuAy.map(m => m.ciro), 1);
+
+  const magazaKarsilastirHTML = magazaBuAy.map(m => {
+    if (m.ciro === 0 && m.onceki === 0) {
+      return `
+        <div style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:13px;color:var(--muted);">${m.StoreDescription}</span>
+          <span style="font-size:11px;color:var(--muted);background:var(--border);padding:2px 8px;border-radius:10px;">Veri yok</span>
+        </div>`;
+    }
+    return `
+    <div style="margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <span style="font-size:13px;font-weight:500;">${m.StoreDescription}</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          ${m.onceki > 0 ? `<span style="font-size:11px;color:${m.fark >= 0 ? 'var(--success)' : 'var(--danger)'};">${m.fark >= 0 ? '▲' : '▼'} %${Math.abs(m.fark).toFixed(0)}</span>` : ''}
+          <span style="font-size:13px;font-weight:600;">${TLK(m.ciro)}</span>
+        </div>
+      </div>
+      <div style="height:6px;background:var(--border);border-radius:3px;">
+        <div style="height:6px;width:${Math.round(m.ciro/maxMagaza*100)}%;background:${m.renk};border-radius:3px;transition:width 0.5s;"></div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:3px;">Geçen ay: ${TLK(m.onceki)}</div>
+    </div>`;
+  }).join('');
+
+  // Son 7 gün günlük karşılaştırma
+  const son7Gun = [...new Set(magazaGunluk.map(r => r.Tarih))].slice(-7);
+  const gunlukGrafik = `<div style="position:relative;width:100%;height:160px;"><canvas id="magazaGunlukChart" role="img" aria-label="Mağaza günlük ciro karşılaştırması"></canvas></div>`;
+
+  // AI özeti
+  const ozet = aiOzet(veri);
+
+  // Tümünü render et
+  document.getElementById('icerik').innerHTML = `
+    <div class="container">
+
+      ${bugunKart}
+
+      <div class="grid-2">${kpiHTML}</div>
+
+      <div class="card">
+        <div class="card-title">Net ciro — son 13 ay</div>
+        ${ciroGrafik}
+      </div>
+
+      <div class="card">
+        <div class="card-title">Mağaza karşılaştırması — bu ay</div>
+        <div class="card-sub">Geçen aya göre değişim</div>
+        ${magazaKarsilastirHTML}
+      </div>
+
+      <div class="card">
+        <div class="card-title">Mağaza günlük ciro — son 7 gün</div>
+        ${gunlukGrafik}
+      </div>
+
+      <div class="card">
+        <div class="card-title">Satış personeli performansı — bu ay</div>
+        <div class="card-sub">Net ciro ve ortalama fatura tutarı</div>
+        ${personelHTML}
+      </div>
+
+      <div class="card">
+        <div class="card-title">Stok devir hızı</div>
+        <div class="card-sub">Mevcut stokun kaç günde satılacağı — <span style="color:var(--success);">●</span> 30 gün altı hızlı, <span style="color:var(--danger);">●</span> 60 gün üzeri yavaş</div>
+        ${stokHTML}
+      </div>
+
+      <div class="card">
+        <div class="card-title">Tahsilat takibi</div>
+        <div class="card-sub">Vadesi geçmiş B2B bakiyeler — <span style="color:#fbbf24;">■</span> 1-30 · <span style="color:#f97316;">■</span> 31-60 · <span style="color:#ef4444;">■</span> 61-90 · <span style="color:#991b1b;">■</span> 90+ gün</div>
+        ${hesapHTML}
+      </div>
+
+      <div class="card">
+        <div class="card-title">Brüt kar marjı — ${yilBasin} YTD</div>
+        <div class="card-sub">Satış geliri − alış maliyeti (alış faturasına göre)</div>
+        ${karMarjiHTML}
+      </div>
+
+      <div class="card">
+        <div class="card-title">En çok satan ürünler — ${yilBasin} YTD</div>
+        ${urunHTML}
+      </div>
+
+      <div class="ai-kutu">
+        <div class="baslik">💡 Günlük özet</div>
+        <div class="metin">${ozet}</div>
+      </div>
+    </div>
+  `;
+
+  // Grafik çiz
+  const isDark  = matchMedia('(prefers-color-scheme: dark)').matches;
+  const gridClr = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)';
+  const txtClr  = isDark ? '#666' : '#999';
+
+  // Gruplandırılmış yıllık karşılaştırma grafiği
+  const aylar12 = [1,2,3,4,5,6,7,8,9,10,11,12];
+  const grafLabels = aylar12.map(a => AYLAR[a]);
+  const gecenYilData = aylar12.map(a => {
+    const r = ciroList.find(x => x.Yil === buYil-1 && x.Ay === a);
+    return r ? r.NetCiro_KDVDahil : 0;
+  });
+  const buYilData = aylar12.map(a => {
+    const r = ciroList.find(x => x.Yil === buYil && x.Ay === a);
+    return r ? r.NetCiro_KDVDahil : null;
+  });
+
+  new Chart(document.getElementById('ciroChart'), {
+    type: 'bar',
+    data: {
+      labels: grafLabels,
+      datasets: [
+        {
+          label: String(buYil - 1),
+          data: gecenYilData,
+          backgroundColor: '#a5b4fc',
+          borderRadius: 3,
+        },
+        {
+          label: String(buYil),
+          data: buYilData,
+          backgroundColor: buYilData.map((v, i) => i === buAyNo - 1 ? '#F59E0B' : '#6366f1'),
+          borderRadius: 3,
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: true, labels: { color: txtClr, font: { size: 10 }, boxWidth: 12 } },
+        tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${TLK(c.raw || 0)}` } }
+      },
+      scales: {
+        x: { ticks: { color: txtClr, font: { size: 10 } }, grid: { color: gridClr } },
+        y: { ticks: { color: txtClr, font: { size: 10 }, callback: v => (v/1e6).toFixed(1)+'M' }, grid: { color: gridClr } }
+      }
+    }
+  });
+
+  // Mağaza günlük karşılaştırma grafiği
+  if (document.getElementById('magazaGunlukChart') && magazalar.length > 0) {
+    const gunler = [...new Set(magazaGunluk.map(r => r.Tarih))].slice(-7);
+    const gunLabels = gunler.map(g => {
+      const d = new Date(g); return `${d.getDate()}/${d.getMonth()+1}`;
+    });
+    const datasets = magazalar.map((m, i) => ({
+      label: m.StoreDescription,
+      data: gunler.map(g => {
+        const row = magazaGunluk.find(r => r.StoreCode === m.StoreCode && r.Tarih === g);
+        return row ? row.NetCiro_KDVDahil : 0;
+      }),
+      borderColor: MAGAZA_RENKLER[i % MAGAZA_RENKLER.length],
+      backgroundColor: MAGAZA_RENKLER[i % MAGAZA_RENKLER.length] + '22',
+      tension: 0.3, fill: false, pointRadius: 3, borderWidth: 2
+    }));
+
+    new Chart(document.getElementById('magazaGunlukChart'), {
+      type: 'line',
+      data: { labels: gunLabels, datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { display: true, position: 'top',
+            labels: { color: txtClr, font: { size: 10 }, boxWidth: 12, padding: 10 } },
+          tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${TLK(c.raw)}` } }
+        },
+        scales: {
+          x: { ticks: { color: txtClr, font: { size: 10 } }, grid: { color: gridClr } },
+          y: { ticks: { color: txtClr, font: { size: 10 }, callback: v => TLK(v) }, grid: { color: gridClr } }
+        }
+      }
+    });
+  }
+}
+
+// ── Veri yükle ────────────────────────────────────────────
+async function yukle() {
+  if (!oturumToken) return;
+  try {
+    const res = await fetch(`${API_URL}/api/dashboard/${musteriKodu}`, {
+      headers: { 'Authorization': `Bearer ${oturumToken}` }
+    });
+    if (res.status === 401) {
+      oturumToken = null;
+      document.getElementById('login-overlay').classList.remove('gizli');
+      document.getElementById('dashboard-header').style.display = 'none';
+      document.getElementById('icerik').style.display = 'none';
+      return;
+    }
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const veri = await res.json();
+    renderDashboard(veri);
+  } catch (e) {
+    document.getElementById('icerik').innerHTML = `
+      <div class="hata">
+        <p style="font-size:32px">⚠️</p>
+        <p style="font-size:14px;margin-top:8px;">Sunucuya bağlanılamadı</p>
+        <p style="font-size:12px;color:var(--muted);margin-top:4px;">${e.message}</p>
+        <button onclick="yukle()" style="margin-top:16px;padding:8px 20px;
+          border-radius:8px;border:1px solid var(--border);background:var(--card);
+          color:var(--text);cursor:pointer;font-size:13px;">Tekrar Dene</button>
+      </div>
+    `;
+  }
+}
+
+function dashboardYukle() {
+  yukle();
+  setInterval(yukle, YENILE_SANIYE * 1000);
+}
+
+// ── AI Soru-Cevap ─────────────────────────────────────────
+async function soruGonder() {
+  const input = document.getElementById('chat-input');
+  const soru = input.value.trim();
+  if (!soru) return;
+  soruSor(soru);
+  input.value = '';
+}
+
+async function soruSor(soru) {
+  const gecmis = document.getElementById('chat-gecmis');
+  const btn = document.getElementById('chat-btn');
+  if (!gecmis || !btn) return;
+
+  // Soruyu ekle
+  gecmis.innerHTML += `<div class="chat-soru">${soru}</div>`;
+  gecmis.innerHTML += `<div class="chat-yuklen" id="ai-yukleniyor"><div class="spinner" style="width:16px;height:16px;border-width:2px;"></div> Analiz ediliyor...</div>`;
+  gecmis.scrollTop = gecmis.scrollHeight;
+  btn.disabled = true;
+
+  try {
+    const res = await fetch(`${API_URL}/api/soru`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${oturumToken}` },
+      body: JSON.stringify({ soru })
+    });
+    const data = await res.json();
+    document.getElementById('ai-yukleniyor')?.remove();
+    gecmis.innerHTML += `<div class="chat-cevap">🤖 ${data.cevap || data.detail}</div>`;
+  } catch(e) {
+    document.getElementById('ai-yukleniyor')?.remove();
+    gecmis.innerHTML += `<div class="chat-cevap" style="color:var(--danger);">Bağlantı hatası, tekrar deneyin.</div>`;
+  }
+
+  btn.disabled = false;
+  gecmis.scrollTop = gecmis.scrollHeight;
+}
+
+// ── PWA Service Worker ────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
